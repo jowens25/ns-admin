@@ -16,10 +16,11 @@ case "$1" in
         usermod -aG nsadmin root
         usermod -aG nsuser root
 
-        firewall-cmd --permanent --zone=public --add-service=ssh 2>/dev/null || true
-        firewall-cmd --permanent --zone=public --add-service=snmptrap 2>/dev/null || true
-        firewall-cmd --permanent --zone=public --add-service=https 2>/dev/null || true
-        firewall-cmd --permanent --zone=public --add-service=snmp 2>/dev/null || true
+        # added offline for deb build via flexbuild
+        firewall-offline-cmd --zone=public --add-service=ssh 2>/dev/null || true
+        firewall-offline-cmd --zone=public --add-service=snmptrap 2>/dev/null || true
+        firewall-offline-cmd --zone=public --add-service=https 2>/dev/null || true
+        firewall-offline-cmd --zone=public --add-service=snmp 2>/dev/null || true
 
         # Reload to apply changes
         firewall-cmd --reload 2>/dev/null || true
