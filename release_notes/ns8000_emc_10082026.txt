@@ -1,0 +1,35 @@
+10 08 2026
+
+October 8th 2026
+
+Sent 1 unit to emc testing with:
+
+base variscite image (on onedrive)
+ns8000_0.0.2.dtb
+
+had to load device tree separately
+
+ns-admin 2.0.37
+ns-agent 2.0.11
+ns-serial-mux 2.0.18
+
+walked through setup.sh
+
+linux functions appear to be up and running
+
+Setup Steps
+Loaded image on sd
+Loaded image on eMMC
+Booted from eMMC
+Copied device tree over
+reboot, pause boot, select device tree
+
+sudo systemctl disable variscite-bt.service
+sudo systemctl disable variscite-wifi.service
+
+sudo apt update && sudo apt upgrade -y
+
+sudo apt install network-manager
+sudo systemctl disable NetworkManager-wait-online.service
+sudo apt install nginx firewalld snmpd socat
+rebooted
