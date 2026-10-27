@@ -71,6 +71,17 @@ func StartDbusServer() {
 		os.Exit(1)
 	}
 
+	serial, err := NewSerialInterface()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to create serial interface: %v\n", err)
+	}
+	serial.dbus = conn
+	err = conn.Export(serial, "/com/novus/ns", "com.novus.ns.serial")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Failed to export SerialInterface: %v\n", err)
+		os.Exit(1)
+	}
+
 	// Add introspection support
 	node := &introspect.Node{
 		Name: "/com/novus/ns",
@@ -130,6 +141,22 @@ func StartDbusServer() {
 					},
 				},
 			},
+			{
+				Name:    "com.novus.ns.serial",
+				Methods: introspect.Methods(serial),
+				Signals: []introspect.Signal{
+					{
+						Name: "Changed",
+						Args: []introspect.Arg{
+							{
+								Name:      "result",
+								Type:      "s",
+								Direction: "out",
+							},
+						},
+					},
+				},
+			},
 		},
 	}
 	err = conn.Export(introspect.NewIntrospectable(node), "/com/novus/ns", "org.freedesktop.DBus.Introspectable")
@@ -144,8 +171,9 @@ func StartDbusServer() {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
-	log.Println("Shutting down dbus server... com.novus.ns")
+	serial.Close()
 
+	log.Println("Shutting down dbus server... com.novus.ns")
 	conn.Close()
 
 }

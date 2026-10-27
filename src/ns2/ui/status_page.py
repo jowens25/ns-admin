@@ -456,7 +456,9 @@ async def read_socket():
     writer = None
     try:
         log.debug("opening serial.sock")
+        return 
         reader, writer = await asyncio.open_unix_connection("/var/lib/ns/serial.sock")
+        
         #reader, writer = await asyncio.open_connection(host="10.1.10.201", port="8080")
         while True:
             data = await reader.readline()

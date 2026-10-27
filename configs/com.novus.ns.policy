@@ -203,6 +203,28 @@
   </action>
 
 
+ <!-- Serial Actions -->
+  <action id="com.novus.ns.serial.Read">
+    <description>Read Register?</description>
+    <message>no auth needed for read reg</message>
+    <defaults>
+      <allow_any>yes</allow_any>
+      <allow_inactive>yes</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+   <!-- Serial Actions -->
+  <action id="com.novus.ns.serial.ReadCoreAddresses">
+    <description>Read Register?</description>
+    <message>no auth needed for read reg</message>
+    <defaults>
+      <allow_any>yes</allow_any>
+      <allow_inactive>yes</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
   <!-- PAM Authentication Actions -->
   <action id="com.novus.ns.pam.Authenticate">
     <description>Authenticate user</description>

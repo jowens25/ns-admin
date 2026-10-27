@@ -34,7 +34,6 @@ func init() {
 	rootCmd.AddCommand(snmp.Snmp)
 	rootCmd.AddCommand(account.Account)
 	rootCmd.AddCommand(bridge.Bridge)
-	//rootCmd.AddCommand(socket.Socket)
 
 }
 

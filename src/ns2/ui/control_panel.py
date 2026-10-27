@@ -123,6 +123,7 @@ async def controlPanel():
         ui.button("SNMP", on_click=lambda: nav("/snmp")).props(btnps).classes(c)
         ui.button("Accounts", on_click=lambda: nav("/accounts")).props(btnps).classes(c)
         ui.button("Terminal", on_click=lambda: nav("/terminal")).props(btnps).classes(c)
+        ui.button("TS", on_click=lambda: nav("/ts")).props(btnps).classes(c)
 
         ui.separator()
 
