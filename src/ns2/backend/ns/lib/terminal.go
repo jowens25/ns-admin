@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -59,11 +60,12 @@ func StartTerminalProxy() error {
 	go func() {
 		for {
 			conn, err := listener.Accept()
-			if err != nil {
+			if err != nil && !errors.Is(err, net.ErrClosed) {
 				log.Printf("accept error: %v", err)
 				continue
 			}
 			go func() {
+				defer conn.Close()
 				if err := handleConnection(conn); err != nil {
 					log.Printf("connection error: %v", err)
 				}
@@ -77,6 +79,7 @@ func StartTerminalProxy() error {
 
 	log.Println("shutting down terminal proxy listener...")
 	listener.Close() // closing the listener is sufficient - Accept() will error and the goroutine exits
+
 	return nil
 
 }

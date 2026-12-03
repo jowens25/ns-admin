@@ -71,15 +71,17 @@ func StartDbusServer() {
 		os.Exit(1)
 	}
 
-	serial, err := NewSerialInterface()
+	serial, err := NewSerialInterface("/var/lib/ns/serial.sock", 0)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to create serial interface: %v\n", err)
-	}
-	serial.dbus = conn
-	err = conn.Export(serial, "/com/novus/ns", "com.novus.ns.serial")
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Failed to export SerialInterface: %v\n", err)
-		os.Exit(1)
+	} else {
+		serial.dbus = conn
+		err = conn.Export(serial, "/com/novus/ns", "com.novus.ns.serial")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Failed to export SerialInterface: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("serial interface exported!")
 	}
 
 	// Add introspection support

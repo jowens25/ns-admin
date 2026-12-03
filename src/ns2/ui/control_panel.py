@@ -11,13 +11,14 @@ from ns2.ui.theme import init_colors
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-session_duration_seconds = 24 * 60 * 60 # 1 day
+session_duration_seconds = 24 * 60 * 60  # 1 day
+
 
 async def bridge_check():
     # log.info("bridge check")
     b = GetBridge()
     if b is None:
-        app.storage.general.update({"activeUser": None, "activeId": None, "ts":0})
+        app.storage.general.update({"activeUser": None, "activeId": None, "ts": 0})
         ui.navigate.reload()
 
 
@@ -30,10 +31,10 @@ async def check_auth():
         log.info("bid error")
         ui.navigate.to("/login")
         return
-    
+
     if time.monotonic() >= ts + session_duration_seconds and ts != 0:
         log.info("session expired 60 seconds ")
-        app.storage.general.update({"activeUser": None, "activeId": None, "ts":0})
+        app.storage.general.update({"activeUser": None, "activeId": None, "ts": 0})
         ui.navigate.to("/login")
         return
 
@@ -47,9 +48,6 @@ async def check_auth():
         log.info("active id != bid")
         ui.navigate.to("/login")
         return
-    
-    
-
 
 
 @ui.refreshable
@@ -115,16 +113,16 @@ async def controlPanel():
             # left_drawer.hide()
 
         ui.separator()
-        btnps = "flat color=white align=left"
+        btnps = "flat color=white align=left dense"
         c = "w-full"
-        ui.button("Status", on_click=lambda: nav("/")).props(btnps).classes(c)
-        ui.button("System", on_click=lambda: nav("/system")).props(btnps).classes(c)
+        ui.button("System", on_click=lambda: nav("/")).props(btnps).classes(c)
+        ui.button("Logs", on_click=lambda: nav("/logs")).props(btnps).classes(c)
         ui.button("Network", on_click=lambda: nav("/network")).props(btnps).classes(c)
         ui.button("SNMP", on_click=lambda: nav("/snmp")).props(btnps).classes(c)
         ui.button("Accounts", on_click=lambda: nav("/accounts")).props(btnps).classes(c)
         ui.button("Terminal", on_click=lambda: nav("/terminal")).props(btnps).classes(c)
-        ui.button("TS", on_click=lambda: nav("/ts")).props(btnps).classes(c)
-
+        # ui.button("NTP", on_click=lambda: nav("/ntp")).props(btnps).classes(c)
+        # ui.button("CTCSS", on_click=lambda: nav("/ctcss")).props(btnps).classes(c)
         ui.separator()
 
         ui.button(

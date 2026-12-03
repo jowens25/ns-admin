@@ -1,0 +1,35 @@
+12 02 2026
+
+December 2nd 2026
+
+Setting up unit for EMC testing (ND2310 with SNMP)
+
+Used base image from onedrive (NS8000_BASE.img) installed on SD card. Installed with install_debian script. 
+
+Rebooted. Got IP. 
+
+scp the device tree (ns8000_0.0.2.dtb)
+setenv ftd_file ns8000_0.0.2.dtb
+saveenv
+reboot 
+ssh in.
+sudo apt update
+sudo apt upgrade -y
+wait....
+keep local versions of config
+
+sudo systemctl disable variscite-bt.service
+sudo systemctl disable variscite-wifi.service
+
+sudo apt install network-manager
+sudo systemctl disable NetworkManager-wait-online.service
+
+sudo apt install nginx firewalld snmpd socat
+
+sudo apt install ns-serial-mux ns-agent ns-admin
+
+sudo ns reset
+
+reboot
+
+Check things out....

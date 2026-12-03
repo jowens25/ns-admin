@@ -19,6 +19,14 @@ var tsCmd = &cobra.Command{
 	},
 }
 
+var tempCmp = &cobra.Command{
+	Use:   "temp",
+	Short: "temp test of go stuff",
+	Run: func(cmd *cobra.Command, args []string) {
+
+	},
+}
+
 func init() {
 	rootCmd.AddCommand(tsCmd)
 

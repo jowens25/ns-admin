@@ -1,8 +1,11 @@
 import asyncio
+from dataclasses import dataclass, fields, field
 from datetime import datetime
 import time
+from typing import Optional
+from ns2.lib.bridge import BridgeCall
 from ns2.utils import log
-from nicegui import ui
+from nicegui import binding, ui
 from ns2.ui.control_panel import controlPanel
 
 LastSeen = "last"
@@ -265,278 +268,149 @@ def parseInputError(string: str):
         return string
 
 
-def parseString1(string: str):
-    string1Map[LastSeen] = time.monotonic()
-    string = string.split("*")[0]
-    fields = string.split(",")
-    if len(fields) == 13:
-        string1Map[Visible] = True
-        string1Map[Time] = parseTime(fields[2])
-        string1Map[Date] = parseDate(fields[3])
-        string1Map[GPS1] = parseGps(fields[4])
-        string1Map[GPS2] = parseGps(fields[5])
-        string1Map[Sats1] = parseSats(fields[6])
-        string1Map[Sats2] = parseSats(fields[7])
-        string1Map[Channel] = fields[8]
-        string1Map[Power] = fields[9]
-        string1Map[Error] = fields[10]
-        string1Map[Antenna1] = parseAnt(fields[11])
-        string1Map[Antenna2] = parseAnt(fields[12])
+# this class represents some of the hardware cards and data we have
+@dataclass
+class Hardware:
+    Slot0: Optional[dict] = field(default_factory=dict)
+    Slot1: Optional[dict] = field(default_factory=dict)
+    Slot2: Optional[dict] = field(default_factory=dict)
+    Slot3: Optional[dict] = field(default_factory=dict)
+    Slot4: Optional[dict] = field(default_factory=dict)
+    Slot5: Optional[dict] = field(default_factory=dict)
+    String7: Optional[dict] = field(default_factory=dict)
+    String10: Optional[dict] = field(default_factory=dict)
+    String9: Optional[dict] = field(default_factory=dict)
+    Cards: Optional[list] = field(default_factory=list)
+    # Error: Optional[str] = ""
 
 
-def parseString2(string: str):
-    string2Map[LastSeen] = time.monotonic()
-    string = string.split("*")[0]
-    fields = string.split(",")
-    if len(fields) == 13:
-        string2Map[Visible] = True
-        string2Map[Time] = parseTime(fields[2])
-        string2Map[Date] = parseDate(fields[3])
-        string2Map[Ch1Vrms] = fields[4]
-        string2Map[Ch2Vrms] = fields[5]
-        string2Map[Ch3Vrms] = fields[6]
-        string2Map[Ch4Vrms] = fields[7]
-        string2Map[Ch5Vrms] = fields[8]
-        string2Map[Ch6Vrms] = fields[9]
-        string2Map[Ch7Vrms] = fields[10]
-        string2Map[Ch8Vrms] = fields[11]
+hw = Hardware()
 
 
-def parseString3(string: str):
-    string3Map[LastSeen] = time.monotonic()
-    string = string.split("*")[0]
-    fields = string.split(",")
-    if len(fields) == 15:
-        string3Map[Visible] = True
-        string3Map[Time] = parseTime(fields[2])
-        string3Map[Date] = parseDate(fields[3])
-        string3Map[Ps1] = fields[4]
-        string3Map[Ps2] = fields[5]
-        string3Map[Ps3] = fields[6]
-        string3Map[Ps4] = fields[7]
-        string3Map[Ps5] = fields[8]
-        string3Map[Ps6] = fields[9]
-        string3Map[Ps7] = fields[10]
-        string3Map[Ps8] = fields[11]
-        string3Map[BIT] = parseBit(fields[12])
-        string3Map[Temperature] = fields[13]
+def StatusString(s: dict):
+    with ui.row():
+        ui.label("STRING")
+        ui.table(rows=[s]).props("flat dense")
 
 
-def parseString4(string: str):
-    string4Map[LastSeen] = time.monotonic()
-    string = string.split("*")[0]
-    fields = string.split(",")
-    if len(fields) == 13:
-        string4Map[Visible] = True
-        string4Map[Time] = parseTime(fields[2])
-        string4Map[Date] = parseDate(fields[3])
-        string4Map[Ch9Vrms] = fields[4]
-        string4Map[Ch10Vrms] = fields[5]
-        string4Map[Ch11Vrms] = fields[6]
-        string4Map[Ch12Vrms] = fields[7]
-        string4Map[Ch13Vrms] = fields[8]
-        string4Map[Ch14Vrms] = fields[9]
-        string4Map[Ch15Vrms] = fields[10]
-        string4Map[Ch16Vrms] = fields[11]
+def CardWidget(s: dict):
+    with ui.row():
+        ui.label("CARD")
+        ui.table(rows=[s]).props("flat dense")
 
 
-def parseString5(string: str):
-    string5Map[LastSeen] = time.monotonic()
-    string = string.split("*")[0]
-    fields = string.split(",")
-    if len(fields) >= 7:
-        string5Map[Visible] = True
-        string5Map[Time] = parseTime(fields[2])
-        string5Map[Date] = parseDate(fields[3])
-        string5Map[Pot] = fields[4]
-        string5Map[FanPwm] = fields[5]
-        string5Map[Temperature] = fields[7]
+async def hardware_get_latest():
+    global hw
+    rsp = await BridgeCall(
+        "com.novus.ns",
+        "/com/novus/ns",
+        "com.novus.ns.serial",
+        "GetStatus",
+        "",
+        [],
+    )
+    if rsp.error_name:
+        log.error(rsp.error_name)
+        return
+
+    for s in rsp.body[0]:
+        if s.get("Slot") == "0":
+            hw.Slot0.update(s)
+        elif s.get("Slot") == "1":
+            hw.Slot1.update(s)
+        elif s.get("Slot") == "2":
+            hw.Slot2.update(s)
+        elif s.get("Slot") == "3":
+            hw.Slot3.update(s)
+        elif s.get("Slot") == "4":
+            hw.Slot4.update(s)
+        elif s.get("Slot") == "5":
+            hw.Slot5.update(s)
+
+        elif s.get("String ID") == "9":
+            hw.String9.update(s)
+        elif s.get("String ID") == "10":
+            hw.String10.update(s)
+        elif s.get("String ID") == "7":
+            hw.String7.update(s)
 
 
-def parseString6(string: str):
-    string6Map[LastSeen] = time.monotonic()
-    string = string.split("*")[0]
-    fields = string.split(",")
-    if len(fields) >= 10:
-        string6Map[Visible] = True
-        string6Map[ActivePCBAssembly] = fields[2]
-        string6Map[GNSSLock] = parseGpsOther(fields[3])
-        string6Map[InputError] = parseInputError(fields[4])
-        string6Map[ChannelStatusWord] = fields[5]
-        string6Map[PrimaryPSStatus] = fields[6]
-        string6Map[SecondaryPSStatus] = fields[7]
-        string6Map[ActivePCBStatus] = fields[8]
-        string6Map[ChecksumStatus] = fields[9]
-        string6Map[ChannelFaultBin] = fields[10]
-        string6Map[PrimaryPCBAmpStatus] = fields[11]
-        string6Map[BackupPCBAmpStatus] = fields[12]
+def render_slot(slot: dict):
+    # with ui.row():
+    with ui.card().tight().props("flat dense"):
+        for k in slot:
+            ui.input(k).bind_value(slot, k).props("dense")
 
 
-def parseString7(string: str):
-    string7Map[LastSeen] = time.monotonic()
-    string = string.split("*")[0]
-    fields = string.split(",")
-
-    if len(fields) >= 13:
-        string7Map[Visible] = True
-        string7Map[Time] = parseTime(fields[2])
-        string7Map[Date] = parseDate(fields[3])
-        string7Map[GNSSLock] = parseGps(fields[4])
-        string7Map[SatsInView] = parseSats(fields[5])
-        string7Map[ErrorByte] = fields[6]
-        string7Map[FreqDiff] = fields[7]
-        string7Map[PPSDiff] = fields[8]
-        string7Map[FreqCorrectionSlice] = fields[9]
-        string7Map[DACValue] = fields[10]
-        string7Map[Ps1] = fields[11]
-        string7Map[Ps2] = fields[12]
-
-
-def StringViewer(label: str, data: dict):
-
-    # print(data)
-    with ui.card().props("flat").bind_visibility_from(data, "visible"):
-
-        with ui.row().props("dense"):
-            for key, val in data.items():
-                if key in ["last", "visible"]:
-                    continue
-                with (
-                    ui.column(align_items="start")
-                    .classes("gap-0")
-                    .props("dense") as col
-                ):
-                    ui.label(f"{key}:").classes("font-bold").props("dense")
-                    ui.label().bind_text_from(data, key).props("dense")
-
-                col.bind_visibility_from(data, key, backward=lambda v: v != "")
-
-
-def ProcessStrings(string: str):
-
-    if string.startswith("$GPNVS,1,"):
-        parseString1(string)
-    if string.startswith("$GPNVS,2,"):
-        parseString2(string)
-    if string.startswith("$GPNVS,3,"):
-        parseString3(string)
-    if string.startswith("$GPNVS,4,"):
-        parseString4(string)
-    if string.startswith("$GPNVS,5,"):
-        parseString5(string)
-    if string.startswith("$GPNVS,6,"):
-        parseString6(string)
-    if string.startswith("$GPNVS,7,"):
-        # print(string)
-        parseString7(string)
-
-    if string1Map[LastSeen] + 5.0 <= time.monotonic():
-        string1Map[Visible] = False
-
-    if string2Map[LastSeen] + 5.0 <= time.monotonic():
-        string2Map[Visible] = False
-
-    if string3Map[LastSeen] + 5.0 <= time.monotonic():
-        string3Map[Visible] = False
-
-    if string4Map[LastSeen] + 5.0 <= time.monotonic():
-        string4Map[Visible] = False
-
-    if string5Map[LastSeen] + 5.0 <= time.monotonic():
-        string5Map[Visible] = False
-
-    if string6Map[LastSeen] + 5.0 <= time.monotonic():
-        string6Map[Visible] = False
-
-    if string7Map[LastSeen] + 5.0 <= time.monotonic():
-        string7Map[Visible] = False
-
-
-async def read_socket():
-    writer = None
-    try:
-        log.debug("opening serial.sock")
-        return 
-        reader, writer = await asyncio.open_unix_connection("/var/lib/ns/serial.sock")
-        
-        #reader, writer = await asyncio.open_connection(host="10.1.10.201", port="8080")
-        while True:
-            data = await reader.readline()
-            if not data:
-                break
-            ProcessStrings(data.decode("utf-8", errors="ignore"))
-
-    except FileNotFoundError:
-        log.debug("File Not Found Error: Serial socket not found.")
-        raise
-    except ConnectionRefusedError:
-        log.debug("ConnectionRefused Error - read_socket")
-        pass
-    except Exception as e:
-        log.debug(f"general exception: {e}")
-        raise
-
-    finally:
-
-        if writer:
-            if not writer.is_closing():
-                writer.close()
-                await writer.wait_closed()
-                writer = None
-
-            log.debug("cleaned up writer")
-        log.debug("cleaned up serial socket task")
-
-
-SerialTask = None
+def render_sct_card(slot: dict):
+    pass
+    # with ui.card().tight().props("flat dense"):
 
 
 @ui.page("/")
 async def root_status_page():
-    global SerialTask
-
+    global hw
     await controlPanel()
+    await hardware_get_latest()
+    ui.timer(2.0, hardware_get_latest)
 
-    # init page load, if reading task, cancel and start one.
-    if SerialTask and not SerialTask.done():
-        SerialTask.cancel()
+    # with ui.tabs().classes("w-full") as tabs:
 
-    SerialTask = asyncio.create_task(read_socket())
+    # with ui.grid(columns=4):
 
-    ui.label("Status Strings").classes("text-h5")
-    # ui.label("string 7:")
-    # ui.label().bind_text_from(string7, "value")
-    with ui.tabs().classes("w-full").props("align=left") as tabs:
-        ch1 = ui.tab("Channels 1-8").bind_visibility_from(string2Map, "visible")
-        ch2 = ui.tab("Channels 9-16").bind_visibility_from(string4Map, "visible")
-        fb = ui.tab("Fault Bytes").bind_visibility_from(string1Map, "visible")
-        ps = ui.tab("Power Supplies").bind_visibility_from(string3Map, "visible")
-        sen = ui.tab("Sensors").bind_visibility_from(string5Map, "visible")
-        stat = ui.tab("Status Bytes, Standard").bind_visibility_from(
-            string6Map, "visible"
-        )
-        statBytes = ui.tab("Status Bytes").bind_visibility_from(string7Map, "visible")
-    with ui.tab_panels(tabs, value=statBytes).classes("w-full"):
 
-        with ui.tab_panel(ch1):
-            StringViewer("Channels 1-8", string2Map)
-        with ui.tab_panel(ch2):
-            StringViewer("Channels 9-16", string4Map)
-        with ui.tab_panel(fb):
-            StringViewer("Fault Bytes", string1Map)
-        with ui.tab_panel(ps):
-            StringViewer("Power Supplies", string3Map)
-        with ui.tab_panel(sen):
-            StringViewer("Sensors", string5Map)
-        with ui.tab_panel(stat):
-            StringViewer("Status Bytes, Standard", string6Map)
-        with ui.tab_panel(statBytes):
-            StringViewer("Status Bytes", string7Map)
+#
+#    render_slot(hw.Slot0)
+#
+#    render_slot(hw.Slot1)
+#
+#    render_slot(hw.Slot4)
+#    render_slot(hw.String9)
+#    render_slot(hw.String7)
+#    render_slot(hw.String10)
 
-    def serial_connect_cb():
-        global SerialTask
-        if SerialTask is None or SerialTask.done():
-            #log.info("created new reader")
-            SerialTask = asyncio.create_task(read_socket())
+# render_slot(hw.Slot4)
 
-    ui.timer(2.0, serial_connect_cb)
+# # init page load, if reading task, cancel and start one.
+# if SerialTask and not SerialTask.done():
+#     SerialTask.cancel()
+
+# SerialTask = asyncio.create_task(read_socket())
+
+# ui.label("Status Strings").classes("text-h5")
+# # ui.label("string 7:")
+# # ui.label().bind_text_from(string7, "value")
+# with ui.tabs().classes("w-full").props("align=left") as tabs:
+#     ch1 = ui.tab("Channels 1-8").bind_visibility_from(string2Map, "visible")
+#     ch2 = ui.tab("Channels 9-16").bind_visibility_from(string4Map, "visible")
+#     fb = ui.tab("Fault Bytes").bind_visibility_from(string1Map, "visible")
+#     ps = ui.tab("Power Supplies").bind_visibility_from(string3Map, "visible")
+#     sen = ui.tab("Sensors").bind_visibility_from(string5Map, "visible")
+#     stat = ui.tab("Status Bytes, Standard").bind_visibility_from(
+#         string6Map, "visible"
+#     )
+#     statBytes = ui.tab("Status Bytes").bind_visibility_from(string7Map, "visible")
+# with ui.tab_panels(tabs, value=statBytes).classes("w-full"):
+
+#     with ui.tab_panel(ch1):
+#         StringViewer("Channels 1-8", string2Map)
+#     with ui.tab_panel(ch2):
+#         StringViewer("Channels 9-16", string4Map)
+#     with ui.tab_panel(fb):
+#         StringViewer("Fault Bytes", string1Map)
+#     with ui.tab_panel(ps):
+#         StringViewer("Power Supplies", string3Map)
+#     with ui.tab_panel(sen):
+#         StringViewer("Sensors", string5Map)
+#     with ui.tab_panel(stat):
+#         StringViewer("Status Bytes, Standard", string6Map)
+#     with ui.tab_panel(statBytes):
+#         StringViewer("Status Bytes", string7Map)
+
+# def serial_connect_cb():
+#     global SerialTask
+#     if SerialTask is None or SerialTask.done():
+#         # log.info("created new reader")
+#         SerialTask = asyncio.create_task(read_socket())
+
+# ui.timer(2.0, serial_connect_cb)

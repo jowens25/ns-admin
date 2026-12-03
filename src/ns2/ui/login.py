@@ -6,8 +6,11 @@ from ns2.lib.bridge import SetupBridge, CleanupBridge
 from ns2.utils import log
 import time
 
+from ns2.common import auto_login
+
+
 async def logout_cb():
-    app.storage.general.update({"activeUser": None, "activeId": None, "ts":0})
+    app.storage.general.update({"activeUser": None, "activeId": None, "ts": 0})
     await CleanupBridge()
     ui.navigate.reload()
     ui.navigate.to("/login")
@@ -35,7 +38,9 @@ async def try_login(_username: str, _password: str) -> None:
             log.info("browser error")
             return
         log.info("try login general store updated")
-        app.storage.general.update({"activeUser": activeUser, "activeId": bid, "ts": time.monotonic()})
+        app.storage.general.update(
+            {"activeUser": activeUser, "activeId": bid, "ts": time.monotonic()}
+        )
 
         print(activeUser)
         print(bid)
@@ -112,3 +117,7 @@ async def login_page():
                     "Support",
                     on_click=support_dialog.open,
                 ).classes("bg-secondary")
+
+    if auto_login:
+        await try_login("novus", "novus123")
+        ui.navigate.to("/ntp")

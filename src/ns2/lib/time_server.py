@@ -1,13 +1,8 @@
-import asyncio
-from dataclasses import dataclass
 from typing import Optional
-from dbus_next.signature import Variant
-from ns2.lib.bridge import BusCall, GetBridge
-from ns2.utils import log
-import dbus_next.errors
+from nicegui import binding
 
 
-@dataclass
+@binding.bindable_dataclass
 class NtpServer:
     Broadcast: Optional[str] = ""
     Dropped: Optional[str] = ""
@@ -35,31 +30,29 @@ class NtpServer:
     Vlan: Optional[str] = ""
     VlanEnable: Optional[str] = ""
 
-    def from_dict(d: dict):
-        return NtpServer(
-            Broadcast=d.get("Broadcast"),
-            Dropped=d.get("Dropped"),
-            EnableBit=d.get("EnableBit"),
-            ErrorBit=d.get("ErrorBit"),
-            IpAddress=d.get("IpAddress"),
-            IpMode=d.get("IpMode"),
-            Leap59=d.get("Leap59"),
-            Leap59InProgress=d.get("Leap59InProgress"),
-            Leap61=d.get("Leap61"),
-            Leap61InProgress=d.get("Leap61InProgress"),
-            MacAddress=d.get("MacAddress"),
-            Multicast=d.get("Multicast"),
-            PollInterval=d.get("PollInterval"),
-            Precision=d.get("Precision"),
-            ReferenceId=d.get("ReferenceId"),
-            Requests=d.get("Requests"),
-            Responses=d.get("Responses"),
-            Smearing=d.get("Smearing"),
-            Stratum=d.get("Stratum"),
-            UTCOffset=d.get("UTCOffset"),
-            UTCOffsetValue=d.get("UTCOffsetValue"),
-            Unicast=d.get("Unicast"),
-            Version=d.get("Version"),
-            Vlan=d.get("Vlan"),
-            VlanEnable=d.get("VlanEnable"),
-        )
+    def from_dict(self, d: dict):
+        self.Broadcast = d.get("Broadcast")
+        self.Dropped = d.get("Dropped")
+        self.EnableBit = d.get("EnableBit")
+        self.ErrorBit = d.get("ErrorBit")
+        self.IpAddress = d.get("IpAddress")
+        self.IpMode = d.get("IpMode")
+        self.Leap59 = d.get("Leap59")
+        self.Leap59InProgress = d.get("Leap59InProgress")
+        self.Leap61 = d.get("Leap61")
+        self.Leap61InProgress = d.get("Leap61InProgress")
+        self.MacAddress = d.get("MacAddress")
+        self.Multicast = d.get("Multicast")
+        self.PollInterval = d.get("PollInterval")
+        self.Precision = d.get("Precision")
+        self.ReferenceId = d.get("ReferenceId")
+        self.Requests = d.get("Requests")
+        self.Responses = d.get("Responses")
+        self.Smearing = d.get("Smearing")
+        self.Stratum = d.get("Stratum")
+        self.UTCOffset = d.get("UTCOffset")
+        self.UTCOffsetValue = d.get("UTCOffsetValue")
+        self.Unicast = d.get("Unicast")
+        self.Version = d.get("Version")
+        self.Vlan = d.get("Vlan")
+        self.VlanEnable = d.get("VlanEnable")

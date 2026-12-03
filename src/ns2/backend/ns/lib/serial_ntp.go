@@ -83,19 +83,26 @@ var NtpRegisters = map[uint32]uint32{
 }
 
 // ReadNtpRegisters is like ReadRegisters, but latches the UTC info first.
-func (s *SerialInterface) ReadNtpRegisters(start uint32) error {
+func (s *SerialInterface) ReadNtpRegisters() error {
+
+	start, ok := s.CoreAddrs[CoreNtpServer]
+
+	if !ok {
+		return fmt.Errorf("missing start address")
+
+	}
 
 	for _, addr := range NtpRegistersOrdered {
 
 		if addr == ntpRegUtcInfo {
 			// Request a latch, then poll for the "ready" bit.
-			if err := s.WriteReg(ntpRegUtcInfoControl+start, 0x40000000, true); err == nil {
+			if err := s.WriteReg(ntpRegUtcInfoControl+start, 0x40000000, DEBUG); err == nil {
 				for i := 0; i < 10; i++ {
-					ctl, err := s.ReadReg(ntpRegUtcInfoControl+start, false)
+					ctl, err := s.ReadReg(ntpRegUtcInfoControl+start, DEBUG)
 					if err != nil || ctl&0x80000000 == 0 {
 						continue
 					}
-					if v, err := s.ReadReg(addr+start, false); err == nil {
+					if v, err := s.ReadReg(addr+start, DEBUG); err == nil {
 
 						NtpRegisters[addr] = v
 						break
@@ -107,7 +114,7 @@ func (s *SerialInterface) ReadNtpRegisters(start uint32) error {
 			// wasn't intended.
 		}
 
-		val, err := s.ReadReg(addr+start, true)
+		val, err := s.ReadReg(addr+start, DEBUG)
 		if err != nil {
 			return fmt.Errorf("read 0x%08x: %w", addr+start, err)
 		}
@@ -123,25 +130,29 @@ var IpModeFlag uint8 = 1 // 1 is ipv4 and 2 is ipv6
 
 func (s *SerialInterface) WriteNtpRegisters(start uint32) error {
 
-	s.WriteReg(start+ntpRegConfigMac1, NtpRegisters[ntpRegConfigMac1], true)
-	s.WriteReg(start+ntpRegConfigMac2, NtpRegisters[ntpRegConfigMac2], true)
-	s.WriteReg(start+ntpRegConfigControl, 0x00000004, true)
+	s.WriteReg(start+ntpRegConfigMac1, NtpRegisters[ntpRegConfigMac1], DEBUG)
+	s.WriteReg(start+ntpRegConfigMac2, NtpRegisters[ntpRegConfigMac2], DEBUG)
+	s.WriteReg(start+ntpRegConfigControl, 0x00000004, DEBUG)
 
-	s.WriteReg(start+ntpRegConfigMode, NtpRegisters[ntpRegConfigMode], true)
-	s.WriteReg(start+ntpRegConfigControl, 0x00000001, true)
+	s.WriteReg(start+ntpRegConfigMode, NtpRegisters[ntpRegConfigMode], DEBUG)
+	s.WriteReg(start+ntpRegConfigControl, 0x00000001, DEBUG)
 
-	s.WriteReg(start+ntpRegConfigReferenceId, NtpRegisters[ntpRegConfigReferenceId], true)
-	s.WriteReg(start+ntpRegConfigControl, 0x00000010, true)
+	s.WriteReg(start+ntpRegConfigReferenceId, NtpRegisters[ntpRegConfigReferenceId], DEBUG)
+	s.WriteReg(start+ntpRegConfigControl, 0x00000010, DEBUG)
 
-	s.WriteReg(start+ntpRegConfigIp, NtpRegisters[ntpRegConfigIp], true)
-	s.WriteReg(start+ntpRegConfigControl, 0x00000008, true)
+	s.WriteReg(start+ntpRegConfigIp, NtpRegisters[ntpRegConfigIp], DEBUG)
+	s.WriteReg(start+ntpRegConfigControl, 0x00000008, DEBUG)
 
 	if IpModeFlag == 2 {
-		s.WriteReg(start+ntpRegConfigIpv61, NtpRegisters[ntpRegConfigIpv61], true)
-		s.WriteReg(start+ntpRegConfigIpv62, NtpRegisters[ntpRegConfigIpv62], true)
-		s.WriteReg(start+ntpRegConfigIpv63, NtpRegisters[ntpRegConfigIpv63], true)
-		s.WriteReg(start+ntpRegConfigControl, 0x00000008, true)
+		s.WriteReg(start+ntpRegConfigIpv61, NtpRegisters[ntpRegConfigIpv61], DEBUG)
+		s.WriteReg(start+ntpRegConfigIpv62, NtpRegisters[ntpRegConfigIpv62], DEBUG)
+		s.WriteReg(start+ntpRegConfigIpv63, NtpRegisters[ntpRegConfigIpv63], DEBUG)
+		s.WriteReg(start+ntpRegConfigControl, 0x00000008, DEBUG)
 	}
+
+	s.WriteReg(start+ntpRegControl, NtpRegisters[ntpRegControl], DEBUG)
+
+	s.WriteReg(start+ntpRegCountControl, NtpRegisters[ntpRegCountControl], DEBUG)
 
 	return nil
 
@@ -297,7 +308,7 @@ func (s *SerialInterface) NtpReg2Pkt() map[string]string {
 	// [2]=poll interval, [3]=stratum
 	res["Stratum"] = fmt.Sprintf("%v", int(byte(NtpRegisters[ntpRegConfigMode]>>24)))
 	res["PollInterval"] = fmt.Sprintf("%v", int(byte(NtpRegisters[ntpRegConfigMode]>>16)))
-	res["Precision"] = fmt.Sprintf("%v", int(byte(NtpRegisters[ntpRegConfigMode]>>8)))
+	res["Precision"] = fmt.Sprintf("%v", int(int8(byte(NtpRegisters[ntpRegConfigMode]>>8))))
 
 	flags := byte(NtpRegisters[ntpRegConfigMode])
 	switch flags & 0x00000003 {
@@ -320,12 +331,12 @@ func (s *SerialInterface) NtpReg2Pkt() map[string]string {
 	if flags&0x20 != 0 {
 		res["Multicast"] = "Enabled"
 	} else {
-		res["Unicast"] = "Disabled"
+		res["Multicast"] = "Disabled"
 	}
 	if flags&0x40 != 0 {
 		res["Broadcast"] = "Enabled"
 	} else {
-		res["Unicast"] = "Disabled"
+		res["Broadcast"] = "Disabled"
 	}
 
 	res["MacAddress"] = regToMac(NtpRegisters[ntpRegConfigMac1], NtpRegisters[ntpRegConfigMac2])
@@ -336,7 +347,7 @@ func (s *SerialInterface) NtpReg2Pkt() map[string]string {
 
 	res["Dropped"] = fmt.Sprintf("%v", int(NtpRegisters[ntpRegCountReqDropped]))
 
-	res["Broadcast"] = fmt.Sprintf("%v", int(NtpRegisters[ntpRegCountBroadcast]))
+	res["Broadcasts"] = fmt.Sprintf("%v", int(NtpRegisters[ntpRegCountBroadcast]))
 
 	vlan := NtpRegisters[ntpRegConfigVlan]
 	if vlan&0x00010000 == 0 {
@@ -376,15 +387,15 @@ func (s *SerialInterface) NtpReg2Pkt() map[string]string {
 	}
 
 	if NtpRegisters[ntpRegUtcInfo]&0x00000200 == 0 {
-		res["Leap61InProgress"] = "False"
+		res["Leap61InProgress"] = "Disabled"
 	} else {
-		res["Leap61InProgress"] = "True"
+		res["Leap61InProgress"] = "Enabled"
 	}
 
 	if NtpRegisters[ntpRegUtcInfo]&0x00000400 == 0 {
-		res["Leap59InProgress"] = "False"
+		res["Leap59InProgress"] = "Disabled"
 	} else {
-		res["Leap59InProgress"] = "True"
+		res["Leap59InProgress"] = "Enabled"
 	}
 
 	if NtpRegisters[ntpRegUtcInfo]&0x00000800 == 0 {
@@ -450,25 +461,71 @@ func (s *SerialInterface) NtpPkt2Reg(pkt map[string]string) {
 				NtpRegisters[ntpRegConfigIpv63] = regs[3]
 			}
 
-		case "UnicastMode":
+		case "Unicast":
 
 			if v == "Enabled" {
 				NtpRegisters[ntpRegConfigMode] |= 0x00000010
 			}
 
-		case "MulticaseMode":
+		case "Multicast":
 
 			if v == "Enabled" {
 				NtpRegisters[ntpRegConfigMode] |= 0x00000020
 			}
 
-		case "BroadcastMode":
+		case "Broadcast":
 			if v == "Enabled" {
 				NtpRegisters[ntpRegConfigMode] |= 0x00000040
 			}
 
 		case "ReferenceId":
 			NtpRegisters[ntpRegConfigReferenceId] = RefIdToUint32(v)
+
+		case "Precision":
+
+			tempPrecision, err := strconv.ParseInt(v, 10, 32)
+			if err != nil {
+				log.Println(err.Error())
+			}
+
+			NtpRegisters[ntpRegConfigMode] &^= 0x0000FF00
+
+			NtpRegisters[ntpRegConfigMode] |= (uint32(tempPrecision) & 0x000000FF) << 8
+
+		case "PollInterval":
+
+			tempPoll, err := strconv.ParseInt(v, 10, 32)
+			if err != nil {
+				log.Println(err.Error())
+			}
+
+			NtpRegisters[ntpRegConfigMode] &^= 0x00FF0000
+
+			NtpRegisters[ntpRegConfigMode] |= (uint32(tempPoll) & 0x000000FF) << 16
+
+		case "Stratum":
+
+			tempPoll, err := strconv.ParseInt(v, 10, 32)
+			if err != nil {
+				log.Println(err.Error())
+			}
+
+			NtpRegisters[ntpRegConfigMode] &^= 0xFF000000
+
+			NtpRegisters[ntpRegConfigMode] |= (uint32(tempPoll) & 0x000000FF) << 24
+
+		case "EnableBit":
+
+			NtpRegisters[ntpRegControl] = 0x00000000
+			if v == "Enabled" {
+				NtpRegisters[ntpRegControl] |= 0x00000001
+			}
+
+		case "ClearCounts":
+
+			if v == "Enabled" {
+				NtpRegisters[ntpRegCountControl] |= 0x00000001
+			}
 
 		}
 
